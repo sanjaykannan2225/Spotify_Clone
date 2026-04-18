@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotify Clone Ultimate</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body {
+  background: linear-gradient(-45deg,#0f2027,#203a43,#2c5364,#1DB954);
+  background-size: 400% 400%;
+  animation: gradientBG 10s ease infinite;
+  color: white;
+  font-family: 'Poppins', sans-serif;
+}
+
+@keyframes gradientBG {
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+
+nav {
+  background: #000;
+}
+
+.neon {
+  color: #1DB954;
+}
+
+button {
+  background: rgba(255,255,255,0.1);
+  border: none;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 10px;
+  margin: 2px;
+}
+
+.glass {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(10px);
+  border-radius: 15px;
+  padding: 15px;
+  transition: 0.3s;
+}
+
+.glass:hover {
+  transform: scale(1.05);
+}
+
+.player {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  background: rgba(0,0,0,0.8);
+  padding: 10px;
+}
+
+.eq {
+  display: flex;
+  gap: 3px;
+}
+
+.bar {
+  width: 4px;
+  background: #1DB954;
+  animation: bounce 1s infinite;
+}
+
+.bar:nth-child(2){animation-delay:0.2s}
+.bar:nth-child(3){animation-delay:0.4s}
+
+@keyframes bounce {
+  0%,100%{height:5px;}
+  50%{height:20px;}
+}
+
+.modal-content {
+  background: #111;
+}
+
+.like {
+  cursor: pointer;
+  font-size: 22px;
+}
+/* Sticky Footer Setup */
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Push content above footer */
+.container {
+  flex: 1;
+}
+
+/* Footer Style */
+.footer {
+  background: #000;
+  color: #aaa;
+  font-size: 14px;
+}
+
+/* Social links */
+.social {
+  color: #1DB954;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.social:hover {
+  color: white;
+}
+.player button {
+  font-size: 16px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: 0.3s;
+}
+
+.player button:hover {
+  background: #1DB954;
+  color: black;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav class="d-flex justify-content-between p-3">
+  <img src="images/Spotify logo.png" alt="">
+  <h4 class="neon">Spotify Clone</h4>
+  <div>
+    <button onclick="showHome()">🏠</button>
+    <button onclick="showLiked()">❤️</button>
+    <button onclick="createPlaylist()">➕</button>
+  </div>
+</nav>
+
+<div class="container mt-3">
+
+  <!-- HOME -->
+  <div id="homeView">
+    <div class="row" id="songs"></div>
+  </div>
+
+  <!-- LIKED -->
+  <div id="likedView" style="display:none;">
+    <h4>❤️ Liked Songs</h4>
+    <div class="row" id="likedSongs"></div>
+  </div>
+
+  <!-- PLAYLIST -->
+  <div id="playlistView" style="display:none;">
+    <h4>📂 My Playlist</h4>
+    <div class="row" id="playlistSongs"></div>
+  </div>
+
+</div>
+
+<!-- PLAYER -->
+<div class="player text-center">
+  <h6 id="title">No song</h6>
+
+<button onclick="prev()">⏮</button>
+<button onclick="backward10()">⏪ 10s</button>
+<button onclick="toggle()" id="playBtn">▶</button>
+<button onclick="forward10()">10s ⏩</button>
+<button onclick="next()">⏭</button>
+<button onclick="shuffle()">🔀</button>
+
+  <span id="likeBtn" class="like">🤍</span>
+
+  <div class="eq mt-2" id="eq" style="display:none;">
+    <div class="bar"></div>
+    <div class="bar"></div>
+    <div class="bar"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="albumModal">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3 text-center">
+      <img id="modalImg" class="img-fluid rounded mb-2">
+      <h5 id="modalTitle"></h5>
+      <button class="btn btn-success" onclick="play(currentIndex)">Play ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+let songs = [
+  {
+    title: "Adi Alaye",
+    src: "songs/Adi Alaye .mp3",
+    img: "images/parasakthi-movie-poster.webp"
+  },
+  {
+    title: "Adiye",
+    src: "songs/Adiye - Theme.mp3",
+    img: "images/bachelor-movie-poster.webp"
+  },
+  {
+    title: "Aiyo Kadhaley",
+    src: "songs/Aiyo Kadhaley.mp3",
+    img: "images/with-love-movie-poster.webp"
+  },
+  {
+    title: "Chillanjirukkiye",
+    src: "songs/Chillanjirukkiye.mp3",
+    img: "images/lubber-pandhu-movie-poster.webp"
+  },
+    {
+    title: "Dandanakka Lifeu",
+    src: "songs/Dandanakka Lifeu.mp3",
+    img: "images/aaromaley-movie-poster.webp"
+  }, 
+   {
+    title: "Enjoy Enjaami",
+    src: "songs/Enjoy Enjaami.mp3",
+    img: "images/enjoy-enjaami-movie-poster.webp"
+  }, 
+   {
+    title: "Kalloorum",
+    src: "songs/Kalloorum.mp3",
+    img: "images/veera-dheera-sooran-movie-poster.webp"
+  },  
+  {
+    title: "Kutty Pattas",
+    src: "songs/Kutty Pattas.mp3",
+    img: "images/kutty-pattas-movie-poster.webp"
+  },
+    {
+    title: "Mangalyam",
+    src: "songs/Mangalyam.mp3",
+    img: "images/eeswaran-movie-poster.webp"
+  },
+    {
+    title: "Meherezylaa",
+    src: "songs/Meherezylaa.mp3",
+    img: "images/maanaadu-movie-poster.webp"
+  },
+    {
+    title: "Moochchaangoode",
+    src: "songs/Moochchaangoode.mp3",
+    img: "images/animal-tamil-movie-poster.webp"
+  },
+    {
+    title: "Mutta Kalakki",
+    src: "songs/Mutta Kalakki.mp3",
+    img: "images/youth-2026-movie-poster.webp"
+  },
+    {
+    title: "Nanbiye",
+    src: "songs/Nanbiye.mp3",
+    img: "images/teddy-movie-poster.webp"
+  },
+  {
+    title: "Pavazha Malli",
+    src: "songs/Pavazha Malli.mp3",
+    img: "images/pavazha-malli-movie-poster.webp"
+  },
+    {
+    title: "Naan Gaali",
+    src: "songs/Naan Gaali.mp3",
+    img: "images/good-night-movie-poster (1).webp"
+  }, 
+   {
+    title: "Raawadi",
+    src: "songs/Raawadi.mp3",
+    img: "images/pathu-thala-movie-poster.webp"
+  }, 
+   {
+    title: "Saachitale",
+    src: "songs/Saachitale.mp3",
+    img: "images/love-today-movie-poster.webp"
+  },  
+  {
+    title: "Tum Tum",
+    src: "songs/Tum Tum.mp3",
+    img: "images/enemy-tamil-movie-poster.webp"
+  },
+    {
+    title: "Vaathi Coming",
+    src: "songs/Vaathi Coming.mp3",
+    img: "images/master-movie-poster.webp"
+  },
+    {
+    title: "Veyyon Silli",
+    src: "songs/Veyyon Silli.mp3",
+    img: "images/soorarai-pottru-movie-poster.webp"
+  },
+];
+
+// ❌ REMOVED LOOP (IMPORTANT)
+
+let audio = new Audio();
+let currentIndex = 0;
+
+let likeBtn = document.getElementById("likeBtn");
+
+// LOAD HOME
+function load(){
+  let html="";
+  songs.forEach((s,i)=>{
+    html+=`
+    <div class="col-md-3 col-6 mb-3">
+      <div class="glass" onclick="openAlbum(${i})">
+        <img src="${s.img}" class="img-fluid rounded">
+        <h6>${s.title}</h6>
+        <button onclick="event.stopPropagation(); addToPlaylist(${i})">➕</button>
+      </div>
+    </div>`;
+  });
+  document.getElementById("songs").innerHTML=html;
+}
+load();
+
+// VIEWS
+function showHome(){
+  homeView.style.display="block";
+  likedView.style.display="none";
+  playlistView.style.display="none";
+}
+
+function showLiked(){
+  homeView.style.display="none";
+  likedView.style.display="block";
+  playlistView.style.display="none";
+  loadLikedSongs();
+}
+
+// ALBUM MODAL
+function openAlbum(i){
+  currentIndex=i;
+  modalImg.src=songs[i].img;
+  modalTitle.innerText=songs[i].title;
+  new bootstrap.Modal(albumModal).show();
+}
+
+// PLAY
+function play(i){
+  currentIndex=i;
+  audio.src=songs[i].src;
+  audio.play();
+  title.innerText=songs[i].title;
+  eq.style.display="flex";
+  checkLike();
+}
+
+// CONTROLS
+function toggle(){
+  if(audio.paused){audio.play(); eq.style.display="flex";}
+  else{audio.pause(); eq.style.display="none";}
+}
+
+function next(){
+  currentIndex=(currentIndex+1)%songs.length;
+  play(currentIndex);
+}
+
+function prev(){
+  currentIndex=(currentIndex-1+songs.length)%songs.length;
+  play(currentIndex);
+}
+
+function shuffle(){
+  currentIndex=Math.floor(Math.random()*songs.length);
+  play(currentIndex);
+}
+
+audio.onended=()=>next();
+
+// LIKE SYSTEM
+function checkLike(){
+  let liked=JSON.parse(localStorage.getItem("liked"))||[];
+  if(liked.includes(songs[currentIndex].title)){
+    likeBtn.textContent="💚";
+  } else {
+    likeBtn.textContent="🤍";
+  }
+}
+
+likeBtn.onclick=()=>{
+  let liked=JSON.parse(localStorage.getItem("liked"))||[];
+  let name=songs[currentIndex].title;
+
+  if(liked.includes(name)){
+    liked=liked.filter(s=>s!==name);
+  } else {
+    liked.push(name);
+  }
+
+  localStorage.setItem("liked",JSON.stringify(liked));
+  checkLike();
+};
+
+// LOAD LIKED PAGE
+function loadLikedSongs(){
+  let liked=JSON.parse(localStorage.getItem("liked"))||[];
+  let html="";
+
+  songs.forEach((s,i)=>{
+    if(liked.includes(s.title)){
+      html+=`
+      <div class="col-md-3 mb-3">
+        <div class="glass">
+          <img src="${s.img}" class="img-fluid">
+          <h6>${s.title}</h6>
+          <button onclick="play(${i})">Play</button>
+        </div>
+      </div>`;
+    }
+  });
+
+  likedSongs.innerHTML=html;
+}
+
+// PLAYLIST
+function createPlaylist(){
+  let name=prompt("Playlist name:");
+  if(!name) return;
+  localStorage.setItem("playlist_"+name, JSON.stringify([]));
+  alert("Playlist created");
+}
+
+function addToPlaylist(index){
+  let name=prompt("Playlist name:");
+  let key="playlist_"+name;
+
+  let list=JSON.parse(localStorage.getItem(key))||[];
+  list.push(songs[index]);
+
+  localStorage.setItem(key, JSON.stringify(list));
+  alert("Added!");
+}
+// ⏩ Forward 10 sec
+function forward10(){
+  audio.currentTime += 10;
+}
+
+// ⏪ Backward 10 sec
+function backward10(){
+  audio.currentTime -= 10;
+}
+
+// 🎯 Better Play/Pause Icon
+function toggle(){
+  let btn = document.getElementById("playBtn");
+
+  if(audio.paused){
+    audio.play();
+    eq.style.display="flex";
+    btn.innerText = "⏸";
+  } else {
+    audio.pause();
+    eq.style.display="none";
+    btn.innerText = "▶";
+  }
+}
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<footer class="footer text-center p-4">
+  <h5 class="neon">Spotify Clone</h5>
+  
+  <p style="max-width:600px; margin:auto;">
+    This is a modern Spotify-inspired music player built using HTML, CSS, Bootstrap and JavaScript.
+    It supports playlist creation, liked songs, album view and smooth music controls with a clean UI experience.
+  </p>
+
+  <!-- Social Icons -->
+  <div class="mt-3 d-flex justify-content-center gap-4">
+    <a href="https://www.instagram.com/sanjay.__.28?igsh=eWlpcGlkemdmeWJs" target="_blank" class="social">📷 Instagram</a>
+    <a href="https://github.com/sanjaykannan2225" target="_blank" class="social">💻 GitHub</a>
+  </div>
+
+  <p class="mt-3">
+    Made with ❤️ by <span class="neon">K Sanjay | Web Developer...💻</span>
+  </p>
+</footer>
+</body>
+</html>
